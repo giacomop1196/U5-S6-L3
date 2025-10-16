@@ -5,8 +5,14 @@ import com.giacomopillitteri.giacomopillitteri.repository.AuthorRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import com.giacomopillitteri.giacomopillitteri.entity.Author;
+
+import java.io.IOException;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
+import com.cloudinary.Cloudinary;
+import com.cloudinary.utils.ObjectUtils;
+import org.springframework.web.multipart.MultipartFile;
 
 @Service
 public class AuthorService {
@@ -49,5 +55,25 @@ public class AuthorService {
             throw new ResourceNotFoundException(id);
         }
         authorRepo.deleteById(id);
+    }
+
+    @Autowired
+    private Cloudinary cloudinary; // Inietta il bean Cloudinary
+
+    // Nuovo metodo per l'upload e l'aggiornamento dell'avatar
+    public Author uploadAvatar(UUID id, MultipartFile file) throws IOException {
+        Author author = findById(id);
+
+        // Esegue l'upload su Cloudinary
+        Map uploadResult = cloudinary.uploader().upload(file.getBytes(), ObjectUtils.emptyMap());
+
+        // Estrae l'URL e lo salva nell'entità
+        String url = (String) uploadResult.get("url");
+        author.setAvatar(url);
+
+        // Rimuove la generazione automatica dell'avatar se il campo è popolato
+        // NOTA: Devi rimuovere @PrePersist/Update dalla classe Author per l'avatar
+
+        return authorRepo.save(author);
     }
 }

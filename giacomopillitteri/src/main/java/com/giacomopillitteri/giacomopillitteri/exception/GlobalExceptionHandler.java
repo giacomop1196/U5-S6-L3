@@ -4,6 +4,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.bind.MethodArgumentNotValidException;
 import java.time.LocalDateTime;
 
 @RestControllerAdvice
@@ -17,4 +18,15 @@ public class GlobalExceptionHandler {
     }
 
     record ErrorDetails(String message, int status, LocalDateTime timestamp) {}
+
+    @ExceptionHandler(MethodArgumentNotValidException.class)
+    @ResponseStatus(HttpStatus.BAD_REQUEST)
+    public ErrorDetails handleValidationErrors(MethodArgumentNotValidException e) {
+        // Raccoglie tutti gli errori di validazione e li formatta
+        String errorMessage = e.getBindingResult().getFieldErrors().stream()
+                .map(error -> error.getField() + ": " + error.getDefaultMessage())
+                .reduce("", (acc, message) -> acc + message + "; ");
+
+        return new ErrorDetails("Errore di validazione: " + errorMessage.trim(), HttpStatus.BAD_REQUEST.value(), LocalDateTime.now());
+    }
 }
